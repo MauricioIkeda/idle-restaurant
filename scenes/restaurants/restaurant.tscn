@@ -1,0 +1,92 @@
+[gd_scene format=3 uid="uid://b8nicm7xxqoh7"]
+
+[ext_resource type="Material" uid="uid://6bfyicqaj6ct" path="res://assets/materials/floor_material.tres" id="1_a5aog"]
+[ext_resource type="PackedScene" uid="uid://c41acjmt1qjfg" path="res://scenes/stations/station.tscn" id="1_k604k"]
+[ext_resource type="Resource" uid="uid://cw0s1o4dbpshb" path="res://resources/foods/lemonade.tres" id="2_a7tav"]
+[ext_resource type="Material" uid="uid://deroct5wopmp6" path="res://assets/materials/lemonade_material.tres" id="4_mccg0"]
+[ext_resource type="Material" uid="uid://d0gms0tt0837e" path="res://assets/materials/counter_material.tres" id="4_odai5"]
+[ext_resource type="Resource" uid="uid://c43t6wjv5o8ko" path="res://resources/foods/burger.tres" id="4_r8ff4"]
+[ext_resource type="Resource" uid="uid://b0yrqsfn0mxac" path="res://resources/foods/pizza.tres" id="5_mccg0"]
+[ext_resource type="Material" uid="uid://ceg58ff4glvem" path="res://assets/materials/burger_material.tres" id="6_cu2i8"]
+[ext_resource type="Material" uid="uid://q4nbx34ge2op" path="res://assets/materials/pizza_material.tres" id="8_ox2au"]
+[ext_resource type="PackedScene" uid="uid://6ndq4e7ibd0" path="res://scenes/characters/worker.tscn" id="10_ox2au"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_g4v7s"]
+size = Vector3(8, 0.2, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g4v7s"]
+size = Vector3(8, 0.2, 10)
+
+[sub_resource type="BoxMesh" id="BoxMesh_k604k"]
+size = Vector3(6, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_yf5fn"]
+size = Vector3(6, 1, 0.8)
+
+[sub_resource type="Environment" id="Environment_g4v7s"]
+background_mode = 1
+background_color = Color(0.72156864, 0.8039216, 0.8235294, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="Restaurant" type="Node3D" unique_id=1643766427]
+
+[node name="World" type="Node3D" parent="." unique_id=1812162168]
+
+[node name="Floor" type="MeshInstance3D" parent="World" unique_id=687229951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+material_override = ExtResource("1_a5aog")
+mesh = SubResource("BoxMesh_g4v7s")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="World/Floor" unique_id=389106116]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="World/Floor/StaticBody3D" unique_id=1108596034]
+shape = SubResource("BoxShape3D_g4v7s")
+
+[node name="Station" parent="World" unique_id=690595350 instance=ExtResource("1_k604k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -3)
+food_data = ExtResource("2_a7tav")
+station_material = ExtResource("4_mccg0")
+
+[node name="Station2" parent="World" unique_id=619620171 instance=ExtResource("1_k604k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0047113895, 0, -3)
+food_data = ExtResource("4_r8ff4")
+station_material = ExtResource("6_cu2i8")
+
+[node name="Station3" parent="World" unique_id=1299515852 instance=ExtResource("1_k604k")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -3)
+food_data = ExtResource("5_mccg0")
+station_material = ExtResource("8_ox2au")
+
+[node name="Counter" type="MeshInstance3D" parent="World" unique_id=1011823551]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 2)
+material_override = ExtResource("4_odai5")
+mesh = SubResource("BoxMesh_k604k")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="World/Counter" unique_id=2108069675]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="World/Counter/StaticBody3D" unique_id=656492093]
+shape = SubResource("BoxShape3D_yf5fn")
+
+[node name="Worker" parent="World" unique_id=1505287686 instance=ExtResource("10_ox2au")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[node name="Worker2" parent="World" unique_id=1575606368 instance=ExtResource("10_ox2au")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+
+[node name="Worker3" parent="World" unique_id=1948433760 instance=ExtResource("10_ox2au")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=685867913]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 12, 12)
+projection = 1
+current = true
+size = 16.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=777883756]
+transform = Transform3D(0.8660254, 0.43301272, -0.24999999, 0, 0.49999997, 0.86602545, 0.5, -0.75, 0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=107138652]
+environment = SubResource("Environment_g4v7s")

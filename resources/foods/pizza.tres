@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FoodData" format=3 uid="uid://b0yrqsfn0mxac"]
+
+[ext_resource type="Script" uid="uid://cuq13qeg0binf" path="res://scripts/resources/food_data.gd" id="1_wosb5"]
+
+[resource]
+script = ExtResource("1_wosb5")
+food_name = "Pizza"
+base_price = 100.0
+production_time = 12.0
+metadata/_custom_type_script = "uid://cuq13qeg0binf"

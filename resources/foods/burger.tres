@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FoodData" format=3 uid="uid://c43t6wjv5o8ko"]
+
+[ext_resource type="Script" uid="uid://cuq13qeg0binf" path="res://scripts/resources/food_data.gd" id="1_ledeg"]
+
+[resource]
+script = ExtResource("1_ledeg")
+food_name = "Burger"
+base_price = 25.0
+production_time = 8.0
+metadata/_custom_type_script = "uid://cuq13qeg0binf"

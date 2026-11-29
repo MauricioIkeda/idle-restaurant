@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FoodData" format=3 uid="uid://cw0s1o4dbpshb"]
+
+[ext_resource type="Script" uid="uid://cuq13qeg0binf" path="res://scripts/resources/food_data.gd" id="1_7ontm"]
+
+[resource]
+script = ExtResource("1_7ontm")
+food_name = "Lemonade"
+base_price = 6.0
+metadata/_custom_type_script = "uid://cuq13qeg0binf"

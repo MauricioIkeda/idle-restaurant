@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://6ndq4e7ibd0"]
+
+[ext_resource type="Material" uid="uid://p1rmbjmqjecn" path="res://assets/materials/worker.tres" id="1_he13s"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_w2w7r"]
+radius = 0.3
+height = 1.2
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_w2w7r"]
+radius = 0.3
+height = 1.2
+
+[node name="Worker" type="CharacterBody3D" unique_id=1505287686]
+collision_layer = 2
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=672349960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+material_override = ExtResource("1_he13s")
+mesh = SubResource("CapsuleMesh_w2w7r")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1634364386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("CapsuleShape3D_w2w7r")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1515706873]
+
+[node name="HandPoint" type="Marker3D" parent="." unique_id=865147182]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.45)
