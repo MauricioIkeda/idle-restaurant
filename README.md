@@ -1,2 +1,185 @@
-# idle-restaurant
-3D Idle Tycoon developed with Godot and GDScript.
+<div align="center">
+
+# 🍋 Idle Restaurant
+
+**De uma pequena barraca de limonada a um império de restaurantes.**
+
+![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)
+![GDScript](https://img.shields.io/badge/Language-GDScript-355570)
+![Status](https://img.shields.io/badge/Status-Em%20desenvolvimento-E6AD42)
+![Genre](https://img.shields.io/badge/Gênero-Idle%20Tycoon-599B76)
+
+*Um projeto de desenvolvimento de jogos 3D, aprendizado prático e arquitetura de gameplay.*
+
+[Sobre](#sobre-o-projeto) · [Gameplay](#gameplay) · [Arquitetura](#arquitetura) · [Como executar](#como-executar) · [Roadmap](#roadmap)
+
+</div>
+
+---
+
+## Sobre o projeto
+
+**Idle Restaurant** é um protótipo de jogo de gerenciamento de restaurantes em 3D, inspirado na progressão incremental de jogos como *Eatventure*.
+
+A proposta é começar com um pequeno estabelecimento, automatizar a produção, contratar funcionários, investir os lucros em melhorias e construir, gradualmente, uma rede de restaurantes.
+
+O projeto nasceu como uma experiência prática de aprendizado em **Godot e GDScript**, com foco em sistemas reutilizáveis, programação orientada a dados, inteligência artificial para NPCs e economia de jogos.
+
+Mais do que aumentar números, o objetivo é fazer com que o jogador consiga **ver sua evolução dentro do mundo do jogo**.
+
+## Gameplay
+
+O ciclo principal planejado é:
+
+```mermaid
+flowchart LR
+    A[Atender clientes] --> B[Produzir e vender]
+    B --> C[Ganhar dinheiro]
+    C --> D[Investir em melhorias]
+    D --> E[Expandir e automatizar]
+    E --> A
+```
+
+A progressão será dividida em duas camadas:
+
+- **Local:** níveis das estações, capacidade produtiva e contratação de funcionários.
+- **Permanente:** expansão para novos restaurantes, equipamentos, melhorias globais e outros elementos de RPG.
+
+Essas mecânicas ainda estão em desenvolvimento; o projeto atual contém a fundação técnica do protótipo.
+
+## Estado atual
+
+- [x] Cenário 3D inicial com câmera ortográfica e iluminação ambiente.
+- [x] Estações reutilizáveis de limonada, hambúrguer e pizza.
+- [x] Dados de alimentos configuráveis por Resources personalizados.
+- [x] Materiais independentes para cada estação.
+- [x] Colisões do cenário e dos funcionários.
+- [x] Cena reutilizável de funcionário com `CharacterBody3D` e `NavigationAgent3D`.
+- [ ] Navegação autônoma dos funcionários.
+- [ ] Produção, pedidos, vendas e economia.
+- [ ] Progressão, salvamento e ganhos offline.
+
+## Tecnologias
+
+| Tecnologia | Aplicação |
+| --- | --- |
+| Godot 4.7.2 Standard | Engine de desenvolvimento |
+| GDScript tipado | Lógica e sistemas de gameplay |
+| Mobile Renderer | Renderização 3D com foco em simplicidade |
+| Jolt Physics | Física e colisões |
+| Scenes e Resources | Composição e configuração de entidades reutilizáveis |
+| Git e GitHub | Versionamento e acompanhamento do desenvolvimento |
+
+O desenvolvimento tem como plataformas de referência Windows e macOS (Apple Silicon). O formato inicial é vertical, com resolução-base de 720 × 1280 e direção artística low poly. A publicação para dispositivos móveis é uma possibilidade futura.
+
+## Arquitetura
+
+O projeto adota a composição de Nodes e Scenes da Godot e separa **definições de dados** de **estado e comportamento em runtime**.
+
+```mermaid
+flowchart TD
+    R["restaurant.tscn"] --> S["station.tscn"]
+    R --> W["worker.tscn"]
+    S --> L["station.gd"]
+    L --> F["FoodData (Resource)"]
+    F --> A["lemonade.tres"]
+    F --> B["burger.tres"]
+    F --> C["pizza.tres"]
+    W --> N["NavigationAgent3D"]
+    W --> P["CollisionShape3D"]
+```
+
+Uma mesma cena de estação pode representar diferentes produtos apenas trocando o Resource de alimento e o material no Inspector. Isso reduz duplicação e facilita a criação de conteúdo.
+
+A inteligência artificial planejada combinará máquinas de estados finitos (FSM), distribuição de tarefas, reservas de estações e navegação por NavMesh. A economia e a persistência serão introduzidas em módulos posteriores.
+
+### Estrutura do projeto
+
+```text
+idle-restaurant/
+├── assets/
+│   └── materials/
+├── resources/
+│   └── foods/
+├── scenes/
+│   ├── characters/
+│   │   └── worker.tscn
+│   ├── restaurants/
+│   │   └── restaurant.tscn
+│   └── stations/
+│       └── station.tscn
+├── scripts/
+│   ├── resources/
+│   │   └── food_data.gd
+│   └── station.gd
+├── .gitignore
+├── project.godot
+└── README.md
+```
+
+## Como executar
+
+### Pré-requisitos
+
+- [Godot 4.7.2 Standard](https://godotengine.org/download/) (não é necessário instalar a edição .NET).
+- [Git](https://git-scm.com/), caso queira clonar o repositório.
+
+### Instalação
+
+1. Clone o repositório:
+
+   ```bash
+   git clone https://github.com/MauricioIkeda/idle-restaurant.git
+   ```
+
+2. Abra o Project Manager da Godot e selecione **Import**.
+3. Selecione o arquivo `project.godot` dentro da pasta clonada.
+4. Abra o projeto e aguarde a importação dos recursos.
+5. Pressione **F5** para executar a cena principal.
+
+Não há dependências externas de gameplay ou assets adicionais necessários nesta etapa.
+
+## Roadmap
+
+O desenvolvimento é dividido em módulos práticos, cada um com objetivos incrementais.
+
+| Módulo | Conteúdo | Status |
+| :---: | --- | --- |
+| 01 | Fundamentos da Godot | ✅ Concluído |
+| 02 | Movimentação e navegação | 🚧 Próxima etapa |
+| 03 | Máquinas de estados | 📋 Planejado |
+| 04 | Pedidos e gerenciamento de tarefas | 📋 Planejado |
+| 05 | Economia incremental | 📋 Planejado |
+| 06 | Sistemas modulares | 📋 Planejado |
+| 07 | Interface e experiência do jogador | 📋 Planejado |
+| 08 | Progressão e automação | 📋 Planejado |
+| 09 | Salvamento e ganhos offline | 📋 Planejado |
+| 10 | Elementos de RPG | 📋 Planejado |
+| 11 | Expansão do império | 📋 Planejado |
+| 12 | Polimento e publicação | 📋 Planejado |
+
+## Filosofia de desenvolvimento
+
+- Começar simples e evoluir com necessidades reais de gameplay.
+- Preferir composição, reutilização e dados configuráveis.
+- Validar funcionalidades antes de adicionar complexidade.
+- Otimizar com base em medições, não em suposições.
+- Construir um jogo funcional enquanto se aprende a arquitetura por trás de cada sistema.
+
+## Referências e autoria
+
+Desenvolvido por [MauricioIkeda](https://github.com/MauricioIkeda) como projeto pessoal de estudos em desenvolvimento de jogos.
+
+*Eatventure*, da Lessmore, é uma referência de design. Idle Restaurant é um projeto independente, sem afiliação com o jogo original, e não utiliza seu código-fonte.
+
+Este repositório ainda não possui uma licença de distribuição definida.
+
+---
+
+<div align="center">
+
+**Produzir. Vender. Melhorar. Expandir.**
+
+Feito com Godot 💙
+
+</div>
