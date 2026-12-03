@@ -69,14 +69,18 @@ mesh = SubResource("BoxMesh_k604k")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="World/Counter/StaticBody3D" unique_id=656492093]
 shape = SubResource("BoxShape3D_yf5fn")
 
-[node name="Worker" parent="World" unique_id=1505287686 instance=ExtResource("10_ox2au")]
+[node name="Worker" parent="World" unique_id=1505287686 node_paths=PackedStringArray("teste_target") instance=ExtResource("10_ox2au")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+teste_target = NodePath("../TestDestination")
 
 [node name="Worker2" parent="World" unique_id=1575606368 instance=ExtResource("10_ox2au")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
 
 [node name="Worker3" parent="World" unique_id=1948433760 instance=ExtResource("10_ox2au")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+
+[node name="TestDestination" type="Marker3D" parent="World" unique_id=230889621]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8)
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=685867913]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 12, 12)
