@@ -42,7 +42,7 @@ func _update_navigation(delta: float) -> void:
 	var distance: float = direction.length()
 	var speed: float = minf(move_speed, distance / delta)
 	
-	direction.normalized()
+	direction = direction.normalized()
 	
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
