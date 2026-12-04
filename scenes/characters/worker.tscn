@@ -25,6 +25,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("CapsuleShape3D_w2w7r")
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1515706873]
+path_desired_distance = 0.15
+target_desired_distance = 0.15
 
 [node name="HandPoint" type="Marker3D" parent="." unique_id=865147182]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.45)
