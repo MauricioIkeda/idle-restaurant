@@ -55,8 +55,10 @@ Essas mecânicas ainda estão em desenvolvimento; o projeto atual contém a fund
 - [x] Materiais independentes para cada estação.
 - [x] Colisões do cenário e dos funcionários.
 - [x] Cena reutilizável de funcionário com `CharacterBody3D` e `NavigationAgent3D`.
-- [ ] Navegação autônoma dos funcionários.
-- [ ] Produção, pedidos, vendas e economia.
+- [x] Navegação autônoma por NavMesh, desvio local RVO e rotação suave.
+- [x] Máquina de estados dos funcionários, ações temporizadas e entrega de alimentos (implementação inicial, teste de execução pendente).
+- [x] Feedback visual do estado, alimento transportado e contador de entregas (protótipo).
+- [ ] Pedidos, clientes, reservas de estações, vendas e economia.
 - [ ] Progressão, salvamento e ganhos offline.
 
 ## Tecnologias
@@ -87,11 +89,33 @@ flowchart TD
     F --> C["pizza.tres"]
     W --> N["NavigationAgent3D"]
     W --> P["CollisionShape3D"]
+    W --> BRAIN["WorkerBrain (FSM)"]
+    BRAIN --> TIMER["ActionTimer"]
+    BRAIN --> L
+    R --> RC["restaurant.gd"]
+    RC --> BRAIN
 ```
 
 Uma mesma cena de estação pode representar diferentes produtos apenas trocando o Resource de alimento e o material no Inspector. Isso reduz duplicação e facilita a criação de conteúdo.
 
-A inteligência artificial planejada combinará máquinas de estados finitos (FSM), distribuição de tarefas, reservas de estações e navegação por NavMesh. A economia e a persistência serão introduzidas em módulos posteriores.
+A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O controlador do restaurante associa temporariamente cada funcionário a uma estação e a um ponto de entrega. Distribuição dinâmica de tarefas, reservas, clientes, economia e persistência serão introduzidas em módulos posteriores.
+
+### Ciclo autônomo atual
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> MovingToStation
+    MovingToStation --> Producing: chegada
+    Producing --> MovingToCounter: timer
+    MovingToCounter --> Delivering: chegada
+    Delivering --> Idle: timer e entrega
+    MovingToStation --> RetryWait: falha ou timeout
+    MovingToCounter --> RetryWait: falha ou timeout
+    RetryWait --> Idle: timer
+```
+
+Os tempos de produção são lidos diretamente do Resource FoodData. A entrega incrementa um contador de demonstração, não gera dinheiro nesta etapa.
 
 ### Estrutura do projeto
 
@@ -111,7 +135,10 @@ idle-restaurant/
 ├── scripts/
 │   ├── resources/
 │   │   └── food_data.gd
-│   └── station.gd
+│   ├── station.gd
+│   ├── worker.gd
+│   ├── worker_brain.gd
+│   └── restaurant.gd
 ├── .gitignore
 ├── project.godot
 └── README.md
@@ -139,6 +166,19 @@ idle-restaurant/
 
 Não há dependências externas de gameplay ou assets adicionais necessários nesta etapa.
 
+### Teste manual do ciclo de trabalho
+
+Após importar o projeto e executar com F5:
+
+1. Confirme que os três funcionários caminham até as estações correspondentes.
+2. Observe os estados de preparação por 5 s (limonada), 8 s (hambúrguer) e 12 s (pizza).
+3. Verifique que um item colorido aparece durante o transporte até o balcão.
+4. Confirme que o contador de entregas aumenta uma vez por ciclo concluído.
+5. Observe se os funcionários retornam às estações e repetem o ciclo.
+6. Para testar recuperação, mova temporariamente um DeliveryPoint para fora da área navegável e verifique que o funcionário entra em espera e tenta novamente, sem contabilizar uma entrega falsa. Restaure a posição após o teste.
+
+A revisão estática dos scripts e das coordenadas foi realizada, mas a execução desta etapa na Godot ainda deve ser validada.
+
 ## Roadmap
 
 O desenvolvimento é dividido em módulos práticos, cada um com objetivos incrementais.
@@ -146,8 +186,8 @@ O desenvolvimento é dividido em módulos práticos, cada um com objetivos incre
 | Módulo | Conteúdo | Status |
 | :---: | --- | --- |
 | 01 | Fundamentos da Godot | ✅ Concluído |
-| 02 | Movimentação e navegação | 🚧 Próxima etapa |
-| 03 | Máquinas de estados | 📋 Planejado |
+| 02 | Movimentação e navegação | ✅ Concluído |
+| 03 | Máquinas de estados | 🚧 Implementação inicial, validação pendente |
 | 04 | Pedidos e gerenciamento de tarefas | 📋 Planejado |
 | 05 | Economia incremental | 📋 Planejado |
 | 06 | Sistemas modulares | 📋 Planejado |
