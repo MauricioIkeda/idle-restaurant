@@ -1,28 +1,58 @@
 extends Node3D
-## Wires the prototype's fixed worker assignments and observes deliveries.
+## Composes restaurant services and forwards their events to the HUD.
 
+@onready var _world: Node3D = $NavigationRegion3D/World
+@onready var _tasks: TaskManager = $TaskManager
+@onready var _economy: RestaurantEconomy = $Economy
 @onready var _delivery_label: Label = $HUD/DeliveryCount
-
-var _delivery_count: int = 0
+@onready var _balance_label: Label = $HUD/Balance
+@onready var _queue_label: Label = $HUD/QueueCount
 
 
 func _ready() -> void:
-	_assign($NavigationRegion3D/World/Worker as Worker, $NavigationRegion3D/World/Station2 as Station, $NavigationRegion3D/World/DeliveryPoint as Marker3D)
-	_assign($NavigationRegion3D/World/Worker2 as Worker, $NavigationRegion3D/World/Station as Station, $NavigationRegion3D/World/DeliveryPoint2 as Marker3D)
-	_assign($NavigationRegion3D/World/Worker3 as Worker, $NavigationRegion3D/World/Station3 as Station, $NavigationRegion3D/World/DeliveryPoint3 as Marker3D)
-	_update_delivery_label()
+	var stations: Array[Station] = [
+		_world.get_node("Station") as Station,
+		_world.get_node("Station2") as Station,
+		_world.get_node("Station3") as Station,
+	]
+	var workers: Array[WorkerBrain] = [
+		_world.get_node("Worker/Brain") as WorkerBrain,
+		_world.get_node("Worker2/Brain") as WorkerBrain,
+		_world.get_node("Worker3/Brain") as WorkerBrain,
+	]
+	var customers: Array[RestaurantCustomer] = [
+		_world.get_node("Customer") as RestaurantCustomer,
+		_world.get_node("Customer2") as RestaurantCustomer,
+		_world.get_node("Customer3") as RestaurantCustomer,
+	]
+	var points: Array[Marker3D] = [
+		_world.get_node("DeliveryPoint") as Marker3D,
+		_world.get_node("DeliveryPoint2") as Marker3D,
+		_world.get_node("DeliveryPoint3") as Marker3D,
+	]
+	var idle_points: Array[Marker3D] = [
+		_world.get_node("IdlePoint") as Marker3D,
+		_world.get_node("IdlePoint2") as Marker3D,
+		_world.get_node("IdlePoint3") as Marker3D,
+	]
+	for i: int in range(workers.size()):
+		workers[i].configure(idle_points[i])
+
+	_tasks.sale_completed.connect(_on_sale_completed)
+	_tasks.queue_changed.connect(_on_queue_changed)
+	_economy.changed.connect(_on_economy_changed)
+	_on_economy_changed(_economy.get_balance(), _economy.get_sales())
+	_tasks.setup(stations, workers, customers, points)
 
 
-func _assign(worker: Worker, station: Station, point: Marker3D) -> void:
-	var brain: WorkerBrain = worker.get_node("Brain") as WorkerBrain
-	brain.food_delivered.connect(_on_food_delivered)
-	brain.configure(station, point)
+func _on_sale_completed(order: RestaurantOrder) -> void:
+	_economy.record_sale(order.sale_price)
 
 
-func _on_food_delivered(_food: FoodData) -> void:
-	_delivery_count += 1
-	_update_delivery_label()
+func _on_economy_changed(balance: float, sales: int) -> void:
+	_balance_label.text = "Moedas: %.2f" % balance
+	_delivery_label.text = "Entregas: %d" % sales
 
 
-func _update_delivery_label() -> void:
-	_delivery_label.text = "Entregas: %d" % _delivery_count
+func _on_queue_changed(waiting: int, active: int) -> void:
+	_queue_label.text = "Pedidos: %d na fila | %d em andamento" % [waiting, active]
