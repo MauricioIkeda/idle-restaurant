@@ -3,6 +3,11 @@
 [ext_resource type="Script" uid="uid://d0t54oeaqi8e3" path="res://scripts/worker.gd" id="1_4ofkb"]
 [ext_resource type="Material" uid="uid://p1rmbjmqjecn" path="res://assets/materials/worker.tres" id="1_he13s"]
 
+[ext_resource type="Script" path="res://scripts/worker_brain.gd" id="3_brain"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_carried"]
+size = Vector3(0.24, 0.24, 0.24)
+
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_w2w7r"]
 radius = 0.3
 height = 1.2
@@ -48,3 +53,23 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.45)
 
 [node name="DirectionIndicator" type="MeshInstance3D" parent="HandPoint" unique_id=319913380]
 mesh = SubResource("SphereMesh_npxew")
+
+[node name="CarriedItem" type="MeshInstance3D" parent="HandPoint"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+visible = false
+mesh = SubResource("BoxMesh_carried")
+
+[node name="StatusLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+visible = false
+billboard = 1
+pixel_size = 0.005
+font_size = 36
+outline_size = 8
+text = "Aguardando"
+
+[node name="Brain" type="Node" parent="."]
+script = ExtResource("3_brain")
+
+[node name="ActionTimer" type="Timer" parent="Brain"]
+one_shot = true
