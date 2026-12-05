@@ -35,9 +35,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 
-	var map: RID = navigation_agent.get_navigation_map()
-
-	if NavigationServer3D.map_get_iteration_id(map) != 0:
+	if is_navigation_ready():
 		if not _target_initialized and test_target != null:
 			move_to(test_target.global_position)
 			_target_initialized = true
@@ -61,6 +59,10 @@ func _physics_process(delta: float) -> void:
 
 
 # Public movement interface
+
+func is_navigation_ready() -> bool:
+	var map: RID = navigation_agent.get_navigation_map()
+	return map.is_valid() and NavigationServer3D.map_get_iteration_id(map) != 0
 
 func move_to(destination: Vector3) -> void:
 	navigation_agent.target_position = destination
@@ -165,8 +167,10 @@ func _finish_movement() -> void:
 
 
 func _on_destination_reached() -> void:
-	print(name, ": Cheguei ao destino!")
+	if test_target != null:
+		print(name, ": Cheguei ao destino!")
 
 
 func _on_destination_unreachable() -> void:
-	print(name, ": Nao consegui chegar ao destino!")
+	if test_target != null:
+		print(name, ": Nao consegui chegar ao destino!")
