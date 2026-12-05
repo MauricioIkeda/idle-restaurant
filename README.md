@@ -57,8 +57,8 @@ Essas mecânicas ainda estão em desenvolvimento; o projeto atual contém a fund
 - [x] Cena reutilizável de funcionário com `CharacterBody3D` e `NavigationAgent3D`.
 - [x] Navegação autônoma por NavMesh, desvio local RVO e rotação suave.
 - [x] Máquina de estados dos funcionários, ações temporizadas e entrega de alimentos (implementação inicial, teste de execução pendente).
-- [x] Feedback visual do estado, alimento transportado e contador de entregas (protótipo).
-- [x] Clientes de demonstração, fila de pedidos e atribuição dinâmica de tarefas.
+- [x] Feedback visual do estado, alimento transportado, percentual de preparo, valor flutuante de venda e contador de entregas (protótipo).
+- [x] Clientes com entrada, pedido, espera, consumo e saída; fila de pedidos e atribuição dinâmica de tarefas.
 - [x] Reservas exclusivas de estações e reentrada de pedidos após falha.
 - [x] Economia inicial: saldo em moedas e receita por entrega concluída.
 - [x] Início incremental com uma estação, um funcionário, um cliente e 6 moedas.
@@ -113,7 +113,7 @@ flowchart TD
 
 Uma mesma cena de estação pode representar diferentes produtos apenas trocando o Resource de alimento e o material no Inspector. Isso reduz duplicação e facilita a criação de conteúdo.
 
-A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O `TaskManager` recebe pedidos dos espaços de atendimento desbloqueados, reserva as estações e distribui as tarefas aos funcionários disponíveis. O `RestaurantOrder` guarda os dados de cada pedido; `RestaurantEconomy` recebe apenas as vendas concluídas. O controlador do restaurante conecta esses componentes e atualiza a interface. `RestaurantProgression` controla as compras e `ProgressionHUD` apresenta preços, níveis e disponibilidade. Clientes são representações estáticas de espaços de atendimento, e o saldo ainda é mantido apenas em memória.
+A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O `TaskManager` recebe pedidos dos espaços de atendimento desbloqueados, reserva as estações e distribui as tarefas aos funcionários disponíveis. O `RestaurantOrder` guarda os dados de cada pedido; `RestaurantEconomy` recebe apenas as vendas concluídas. O controlador do restaurante conecta esses componentes e atualiza a interface. `RestaurantProgression` controla as compras e `ProgressionHUD` apresenta preços, níveis e disponibilidade. Clientes percorrem trajetos curtos e independentes no lado de atendimento do balcão, em vagas reutilizáveis. O pedido só entra na fila após a chegada; após a venda, o cliente consome, sai e libera a vaga para uma nova visita. O saldo ainda é mantido apenas em memória.
 
 ### Ciclo autônomo atual
 
@@ -134,6 +134,23 @@ stateDiagram-v2
 ```
 
 O tempo de produção deriva do Resource FoodData e das melhorias vigentes no começo da preparação. O preço da venda é fixado no momento da atribuição do pedido, considerando o nível da estação. O gerenciador mantém uma reserva por estação até a conclusão da entrega ou falha da tarefa; uma entrega válida libera a estação e credita a receita uma única vez. Em caso de falha, o pedido volta à fila com uma pausa antes de nova tentativa. Esta política inicial é conservadora e pode ser otimizada posteriormente.
+
+### Ciclo de atendimento dos clientes
+
+```mermaid
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Entering: nova visita
+    Entering --> Ready: chegada ao balcão
+    Ready --> Waiting: pedido criado
+    Waiting --> Assigned: tarefa atribuída
+    Assigned --> Waiting: falha e retorno à fila
+    Assigned --> Eating: venda confirmada
+    Eating --> Leaving: consumo concluído
+    Leaving --> Empty: saída concluída
+```
+
+A entrada e a saída usam movimentação linear em três pequenas faixas livres, sem atravessar a área dos funcionários. A vaga continua ocupada visualmente durante o consumo e a saída; o intervalo entre visitantes começa somente depois da saída. O cliente ainda não usa NavMesh, nem procura mesas dinamicamente. O preparo exibe uma barra textual de progresso vinculada ao Timer do funcionário e a entrega mostra o valor da venda com uma breve animação de texto ascendente.
 
 ### Progressão inicial
 
@@ -184,7 +201,8 @@ idle-restaurant/
 │   └── progression_hud.gd
 ├── tests/
 │   ├── smoke_restaurant.gd
-│   └── smoke_progression.gd
+│   ├── smoke_progression.gd
+│   └── smoke_customer.gd
 ├── .gitignore
 ├── project.godot
 └── README.md
@@ -218,7 +236,7 @@ Após importar o projeto e executar com F5:
 
 1. Confirme que há 6 moedas, uma estação ativa, um funcionário e um cliente.
 2. Aguarde a primeira venda de limonada e compre o nível 2 por 10 moedas. O saldo esperado após a compra é 2 moedas, se não houver outra venda.
-3. Verifique que um item colorido aparece durante o transporte até o balcão.
+3. Verifique a chegada e saída dos clientes, o percentual de preparo e o item colorido durante o transporte. Na venda, confira o texto flutuante de receita.
 4. Confirme que o contador aumenta uma vez por entrega e que o saldo incorpora o preço ajustado pelo nível.
 5. Compre novas vagas de cliente, funcionários, melhorias de velocidade e desbloqueios; no modo sandbox, confirme o funcionamento com todas as vagas ativas.
 6. Para testar recuperação, mova temporariamente um DeliveryPoint para fora da área navegável e verifique que o funcionário entra em espera e tenta novamente, sem contabilizar uma entrega falsa. Restaure a posição após o teste.
@@ -230,9 +248,10 @@ Após importar o projeto no editor, execute com a Godot no PATH:
 ```bash
 godot --headless --path . --script res://tests/smoke_restaurant.gd
 godot --headless --path . --script res://tests/smoke_progression.gd
+godot --headless --path . --script res://tests/smoke_customer.gd
 ```
 
-O primeiro teste utiliza o modo sandbox e verifica seis vendas distintas em 3.600 ticks físicos, equivalência entre tarefas ativas e reservas, limite de pedidos por clientes e consistência entre vendas e saldo. O segundo verifica a primeira venda real no modo normal, a compra do primeiro nível, requisitos de desbloqueio, limites de capacidade e contabilização de gastos; utiliza crédito sintético somente no próprio teste para validar as compras mais caras. Ambos retornam 0 em caso de sucesso ou 1 em caso de falha.
+O primeiro teste utiliza o modo sandbox e verifica seis vendas distintas em 3.600 ticks físicos, equivalência entre tarefas ativas e reservas, limite de pedidos por clientes e consistência entre vendas e saldo. O segundo verifica a primeira venda real no modo normal, a compra do primeiro nível, requisitos de desbloqueio, limites de capacidade e contabilização de gastos; utiliza crédito sintético somente no próprio teste para validar as compras mais caras. O terceiro verifica isoladamente as transições do cliente, incluindo bloqueio de pedido prematuro, falha de tarefa, consumo, saída única e reutilização da vaga. Os testes retornam 0 em caso de sucesso ou 1 em caso de falha.
 
 A implementação foi revisada estaticamente; a execução na Godot e o smoke test ainda precisam ser validados.
 
