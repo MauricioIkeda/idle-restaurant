@@ -5,6 +5,7 @@ extends Node3D
 @export var station_material: Material
 
 @onready var model: MeshInstance3D = $Model
+@onready var interaction_point: Marker3D = $InteractivePoint
 
 func _ready() -> void:
 	if station_material != null:
@@ -16,3 +17,7 @@ func _ready() -> void:
 	print("Food: ", food_data.food_name)
 	print("Price: ", food_data.base_price)
 	print("Production time: ", food_data.production_time)
+
+
+func get_interaction_position() -> Vector3:
+	return interaction_point.global_position
