@@ -2,6 +2,13 @@ extends Node3D
 ## Composes restaurant services and forwards their events to the HUD.
 
 @export var sandbox_mode: bool = false
+@export var persistence_enabled: bool = true
+
+# Override only in isolated tests, before adding this scene to the tree.
+var save_prefix: String = "user://restaurant_save"
+var _save_store: RestaurantSaveStore
+var _save_status: Label
+var _save_pending: bool = false
 
 @onready var _world: Node3D = $NavigationRegion3D/World
 @onready var _tasks: TaskManager = $TaskManager
@@ -44,6 +51,8 @@ func _ready() -> void:
 
 	if not _progression.setup(stations, workers, _economy, _tasks, customers.size(), sandbox_mode):
 		return
+	_setup_persistence()
+	_progression.finish_startup()
 	_purchase_hud.setup(_progression)
 	_progression.changed.connect(_purchase_hud.refresh)
 	_tasks.sale_completed.connect(_on_sale_completed)
@@ -51,10 +60,12 @@ func _ready() -> void:
 	_economy.changed.connect(_on_economy_changed)
 	_on_economy_changed(_economy.get_balance(), _economy.get_sales())
 	_tasks.setup(stations, workers, customers, points, _progression.get_worker_count(), _progression.get_customer_count())
+	_progression.changed.connect(_save_progress)
 
 
 func _on_sale_completed(order: RestaurantOrder) -> void:
 	_economy.record_sale(order.sale_price)
+	_save_progress()
 	_show_sale_feedback(order)
 
 
@@ -84,3 +95,37 @@ func _show_sale_feedback(order: RestaurantOrder) -> void:
 	animation.tween_property(label, "global_position", label.global_position + Vector3(0, 1.2, 0), 0.9)
 	animation.tween_property(label, "modulate:a", 0.0, 0.55).set_delay(0.35)
 	animation.chain().tween_callback(label.queue_free)
+
+
+func _setup_persistence() -> void:
+	if sandbox_mode or not persistence_enabled:
+		return
+	_save_status = Label.new()
+	_save_status.position = Vector2(24, 153)
+	_save_status.add_theme_color_override("font_color", Color(0.12, 0.2, 0.24))
+	_save_status.add_theme_font_size_override("font_size", 18)
+	$HUD.add_child(_save_status)
+	_save_store = RestaurantSaveStore.new(save_prefix)
+	var state: Dictionary = _save_store.load_latest(_progression.validate_snapshot)
+	if not state.is_empty() and _progression.restore_snapshot(state):
+		_save_status.text = "Progresso carregado"
+	elif not _save_store.is_blocked():
+		_save_progress()
+	if _save_store.is_blocked():
+		_save_status.text = "Save de versão mais recente: gravação desativada"
+
+
+func _save_progress() -> void:
+	if _save_store == null or _save_store.is_blocked():
+		return
+	# Purchases emit Progression.changed only after their full state is committed.
+	# Sales call this after crediting the economy; never save the intermediate debit.
+	_save_pending = not _save_store.write_state(_progression.snapshot(), _progression.validate_snapshot)
+	_save_status.text = "Falha ao salvar: tentando na próxima alteração" if _save_pending else "Progresso salvo"
+	if _save_pending:
+		push_warning("Could not persist restaurant progress")
+
+
+func _notification(what: int) -> void:
+	if _save_pending and (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED):
+		_save_progress()
