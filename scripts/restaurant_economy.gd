@@ -1,6 +1,6 @@
 class_name RestaurantEconomy
 extends Node
-## In-memory economy. Persistence and large-number support come later.
+## Tracks the local economy; the save store persists its committed state.
 
 signal changed(balance: float, sales: int)
 
@@ -41,3 +41,11 @@ func get_balance() -> float:
 
 func get_sales() -> int:
 	return _sales
+
+
+func restore_totals(balance: float, sales: int, spent: float) -> void:
+	# Called only by progression during startup, after full save validation.
+	_balance = balance
+	_sales = sales
+	_total_spent = spent
+	changed.emit(_balance, _sales)
