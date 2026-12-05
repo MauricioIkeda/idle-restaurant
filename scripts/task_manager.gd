@@ -50,12 +50,21 @@ func _physics_process(delta: float) -> void:
 		return
 	_clock += delta
 	for slot: int in range(_active_customers):
-		if not _slot_busy[slot] and _clock >= _slot_available_at[slot]:
+		var customer: RestaurantCustomer = _customers[slot]
+		if customer.advance(delta):
+			_slot_available_at[slot] = _clock + customer_return_delay
+		if _slot_busy[slot] or _clock < _slot_available_at[slot]:
+			continue
+		if customer.is_empty():
+			customer.begin_visit()
+		elif customer.can_place_order():
 			_enqueue_customer_order(slot)
 	_dispatch()
 
 
 func _enqueue_customer_order(slot: int) -> void:
+	if _slot_busy[slot] or not _customers[slot].can_place_order():
+		return
 	# Deterministic varied demand makes this prototype easy to test.
 	var unlocked: Array[Station] = []
 	for candidate: Station in _stations:
@@ -100,7 +109,6 @@ func _on_order_completed(order: RestaurantOrder, brain: WorkerBrain) -> void:
 	if not _release_assignment(order, brain):
 		return
 	_slot_busy[order.slot] = false
-	_slot_available_at[order.slot] = _clock + customer_return_delay
 	_customers[order.slot].show_served()
 	sale_completed.emit(order)
 	_emit_counts()
