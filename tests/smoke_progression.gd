@@ -11,6 +11,7 @@ func _run() -> void:
 		_fail("Restaurant could not be loaded")
 		return
 	var restaurant: Node = scene.instantiate()
+	restaurant.set("persistence_enabled", false)
 	root.add_child(restaurant)
 	var progression: RestaurantProgression = restaurant.get_node("Progression") as RestaurantProgression
 	var economy: RestaurantEconomy = restaurant.get_node("Economy") as RestaurantEconomy
