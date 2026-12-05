@@ -65,7 +65,7 @@ func refresh() -> void:
 			if _progression.station_requirement_met(i):
 				button.text = "%s\nAbrir: %.0f" % [food_name, _progression.station_cost(i)]
 			else:
-				button.text = "%s\nExige Nv. %d anterior" % [food_name, config.station_required_levels[i]]
+				button.text = "%s\nAnterior Nv. %d" % [food_name, config.station_required_levels[i]]
 		else:
 			button.text = "%s | Nv. %d\nMelhorar: %.0f" % [food_name, station.get_level(), _progression.station_cost(i)]
 		button.disabled = not _progression.can_buy_station(i)
@@ -85,7 +85,6 @@ func _make_button(parent: Control) -> Button:
 	button.custom_minimum_size = Vector2(0, 72)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 18)
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(button)
 	return button
 
