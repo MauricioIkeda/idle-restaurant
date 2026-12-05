@@ -61,7 +61,10 @@ Essas mecânicas ainda estão em desenvolvimento; o projeto atual contém a fund
 - [x] Clientes de demonstração, fila de pedidos e atribuição dinâmica de tarefas.
 - [x] Reservas exclusivas de estações e reentrada de pedidos após falha.
 - [x] Economia inicial: saldo em moedas e receita por entrega concluída.
-- [ ] Melhorias compráveis, níveis de estação e contratação de funcionários.
+- [x] Início incremental com uma estação, um funcionário, um cliente e 6 moedas.
+- [x] Níveis de estação, desbloqueios, contratação, capacidade de clientes e melhorias de produção.
+- [x] Painel interativo de compras, com limites, preços e validação de saldo.
+- [x] Modo sandbox para testar o cenário completo.
 - [ ] Progressão, salvamento e ganhos offline.
 
 ## Tecnologias
@@ -101,11 +104,16 @@ flowchart TD
     TM --> CUSTOMER["RestaurantCustomer"]
     TM --> ORDER["RestaurantOrder"]
     RC --> ECO["RestaurantEconomy"]
+    RC --> PROG["RestaurantProgression"]
+    PROG --> CFG["RestaurantBalance (Resource)"]
+    PROG --> ECO
+    PROG --> TM
+    RC --> HUD["ProgressionHUD"]
 ```
 
 Uma mesma cena de estação pode representar diferentes produtos apenas trocando o Resource de alimento e o material no Inspector. Isso reduz duplicação e facilita a criação de conteúdo.
 
-A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O `TaskManager` recebe pedidos dos três espaços de atendimento, reserva as estações e distribui as tarefas aos funcionários disponíveis. O `RestaurantOrder` guarda os dados de cada pedido; `RestaurantEconomy` recebe apenas as vendas concluídas. O controlador do restaurante conecta esses componentes e atualiza a interface. Clientes são representações estáticas de espaços de atendimento, e o saldo ainda é mantido apenas em memória.
+A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O `TaskManager` recebe pedidos dos espaços de atendimento desbloqueados, reserva as estações e distribui as tarefas aos funcionários disponíveis. O `RestaurantOrder` guarda os dados de cada pedido; `RestaurantEconomy` recebe apenas as vendas concluídas. O controlador do restaurante conecta esses componentes e atualiza a interface. `RestaurantProgression` controla as compras e `ProgressionHUD` apresenta preços, níveis e disponibilidade. Clientes são representações estáticas de espaços de atendimento, e o saldo ainda é mantido apenas em memória.
 
 ### Ciclo autônomo atual
 
@@ -125,7 +133,22 @@ stateDiagram-v2
     RetryWait --> Idle: timer; pedido volta à fila
 ```
 
-Os tempos de produção são lidos diretamente do Resource FoodData. Cada pedido registra o preço-base no momento da criação. O gerenciador mantém uma reserva por estação até a conclusão da entrega ou falha da tarefa; uma entrega válida libera a estação e credita a receita uma única vez. Em caso de falha, o pedido volta à fila com uma pausa antes de nova tentativa. Esta política inicial é conservadora e pode ser otimizada posteriormente.
+O tempo de produção deriva do Resource FoodData e das melhorias vigentes no começo da preparação. O preço da venda é fixado no momento da atribuição do pedido, considerando o nível da estação. O gerenciador mantém uma reserva por estação até a conclusão da entrega ou falha da tarefa; uma entrega válida libera a estação e credita a receita uma única vez. Em caso de falha, o pedido volta à fila com uma pausa antes de nova tentativa. Esta política inicial é conservadora e pode ser otimizada posteriormente.
+
+### Progressão inicial
+
+O modo normal começa com 6 moedas, uma estação de limonada no nível 1, um funcionário e um cliente. O cenário contém espaços bloqueados, representados por estações cinza; as colisões estáticas e o NavMesh são preservados para permitir desbloqueios sem novo bake. O modo sandbox pode ser ativado pelo Inspector do nó Restaurant (sandbox_mode) e libera as três estações, funcionários e clientes no nível inicial.
+
+| Compra | Custo inicial / condição |
+| --- | --- |
+| Nível da limonada | 10 moedas |
+| Hamburguer | 100 moedas e limonada no nível 5 |
+| Pizza | 550 moedas e hambúrguer no nível 5 |
+| Segundo / terceiro funcionário | 30 / 180 moedas |
+| Segundo / terceiro cliente | 13 / 175 moedas |
+| Produção x2 / x4 | 75 / 350 moedas |
+
+Cada nível aumenta a receita-base por um fator de 1,08; marcos nos níveis 10 e 25 multiplicam o lucro por 2 cada. O custo de subir de nível cresce por um fator de 1,20 (arredondado para cima). Os valores são propostas iniciais, configuráveis em `resources/progression/starter_balance.tres`; ainda não constituem um balanceamento validado em gameplay.
 
 ### Estrutura do projeto
 
@@ -134,7 +157,9 @@ idle-restaurant/
 ├── assets/
 │   └── materials/
 ├── resources/
-│   └── foods/
+│   ├── foods/
+│   └── progression/
+│       └── starter_balance.tres
 ├── scenes/
 │   ├── characters/
 │   │   ├── worker.tscn
@@ -145,7 +170,8 @@ idle-restaurant/
 │       └── station.tscn
 ├── scripts/
 │   ├── resources/
-│   │   └── food_data.gd
+│   │   ├── food_data.gd
+│   │   └── restaurant_balance.gd
 │   ├── station.gd
 │   ├── worker.gd
 │   ├── worker_brain.gd
@@ -153,9 +179,12 @@ idle-restaurant/
 │   ├── restaurant_order.gd
 │   ├── task_manager.gd
 │   ├── customer.gd
-│   └── restaurant_economy.gd
+│   ├── restaurant_economy.gd
+│   ├── restaurant_progression.gd
+│   └── progression_hud.gd
 ├── tests/
-│   └── smoke_restaurant.gd
+│   ├── smoke_restaurant.gd
+│   └── smoke_progression.gd
 ├── .gitignore
 ├── project.godot
 └── README.md
@@ -187,11 +216,11 @@ Não há dependências externas de gameplay ou assets adicionais necessários ne
 
 Após importar o projeto e executar com F5:
 
-1. Confirme que os três clientes geram pedidos e os funcionários disponíveis os recebem.
-2. Observe os estados de preparação por 5 s (limonada), 8 s (hambúrguer) e 12 s (pizza).
+1. Confirme que há 6 moedas, uma estação ativa, um funcionário e um cliente.
+2. Aguarde a primeira venda de limonada e compre o nível 2 por 10 moedas. O saldo esperado após a compra é 2 moedas, se não houver outra venda.
 3. Verifique que um item colorido aparece durante o transporte até o balcão.
-4. Confirme que o contador aumenta uma vez por entrega concluída e que o saldo aumenta pelo preço do alimento: 6, 25 ou 100 moedas.
-5. Observe se os clientes fazem novos pedidos após serem atendidos e se os funcionários passam a trabalhar em estações diferentes, sem compartilhar simultaneamente uma estação reservada.
+4. Confirme que o contador aumenta uma vez por entrega e que o saldo incorpora o preço ajustado pelo nível.
+5. Compre novas vagas de cliente, funcionários, melhorias de velocidade e desbloqueios; no modo sandbox, confirme o funcionamento com todas as vagas ativas.
 6. Para testar recuperação, mova temporariamente um DeliveryPoint para fora da área navegável e verifique que o funcionário entra em espera e tenta novamente, sem contabilizar uma entrega falsa. Restaure a posição após o teste.
 
 ### Smoke test automatizado
@@ -200,9 +229,10 @@ Após importar o projeto no editor, execute com a Godot no PATH:
 
 ```bash
 godot --headless --path . --script res://tests/smoke_restaurant.gd
+godot --headless --path . --script res://tests/smoke_progression.gd
 ```
 
-O teste verifica até seis vendas distintas em 3.600 ticks físicos, equivalência entre tarefas ativas e reservas, limite de pedidos por clientes e consistência entre vendas e saldo. Retorna código 0 em caso de sucesso ou 1 se uma invariável falhar ou se o tempo limite for atingido.
+O primeiro teste utiliza o modo sandbox e verifica seis vendas distintas em 3.600 ticks físicos, equivalência entre tarefas ativas e reservas, limite de pedidos por clientes e consistência entre vendas e saldo. O segundo verifica a primeira venda real no modo normal, a compra do primeiro nível, requisitos de desbloqueio, limites de capacidade e contabilização de gastos; utiliza crédito sintético somente no próprio teste para validar as compras mais caras. Ambos retornam 0 em caso de sucesso ou 1 em caso de falha.
 
 A implementação foi revisada estaticamente; a execução na Godot e o smoke test ainda precisam ser validados.
 
@@ -216,10 +246,10 @@ O desenvolvimento é dividido em módulos práticos, cada um com objetivos incre
 | 02 | Movimentação e navegação | ✅ Concluído |
 | 03 | Máquinas de estados | 🚧 Implementação inicial, validação pendente |
 | 04 | Pedidos e gerenciamento de tarefas | 🚧 Implementação inicial, validação pendente |
-| 05 | Economia incremental | 🚧 Receita e saldo iniciais; melhorias pendentes |
+| 05 | Economia incremental | 🚧 Compras e níveis implementados; balanceamento e testes pendentes |
 | 06 | Sistemas modulares | 📋 Planejado |
-| 07 | Interface e experiência do jogador | 📋 Planejado |
-| 08 | Progressão e automação | 📋 Planejado |
+| 07 | Interface e experiência do jogador | 🚧 Painel inicial de compras |
+| 08 | Progressão e automação | 🚧 Desbloqueios locais iniciais |
 | 09 | Salvamento e ganhos offline | 📋 Planejado |
 | 10 | Elementos de RPG | 📋 Planejado |
 | 11 | Expansão do império | 📋 Planejado |
