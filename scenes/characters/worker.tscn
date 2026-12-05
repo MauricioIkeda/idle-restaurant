@@ -68,6 +68,16 @@ font_size = 36
 outline_size = 8
 text = "Aguardando"
 
+[node name="ProductionProgress" type="Label3D" parent="."]
+position = Vector3(0, 1.94, 0)
+visible = false
+billboard = 1
+pixel_size = 0.004
+font_size = 27
+outline_size = 6
+modulate = Color(0.64, 1, 0.55, 1)
+text = "□□□□□□□□□□ 0%"
+
 [node name="Brain" type="Node" parent="."]
 script = ExtResource("3_brain")
 
