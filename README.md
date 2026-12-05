@@ -65,7 +65,8 @@ Essas mecânicas ainda estão em desenvolvimento; o projeto atual contém a fund
 - [x] Níveis de estação, desbloqueios, contratação, capacidade de clientes e melhorias de produção.
 - [x] Painel interativo de compras, com limites, preços e validação de saldo.
 - [x] Modo sandbox para testar o cenário completo.
-- [ ] Progressão, salvamento e ganhos offline.
+- [x] Salvamento local automático com dois checkpoints, restauração e validação de dados.
+- [ ] Campanha de restaurantes e ganhos offline.
 
 ## Tecnologias
 
@@ -109,11 +110,13 @@ flowchart TD
     PROG --> ECO
     PROG --> TM
     RC --> HUD["ProgressionHUD"]
+    RC --> SAVE["RestaurantSaveStore"]
+    SAVE --> PROG
 ```
 
 Uma mesma cena de estação pode representar diferentes produtos apenas trocando o Resource de alimento e o material no Inspector. Isso reduz duplicação e facilita a criação de conteúdo.
 
-A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O `TaskManager` recebe pedidos dos espaços de atendimento desbloqueados, reserva as estações e distribui as tarefas aos funcionários disponíveis. O `RestaurantOrder` guarda os dados de cada pedido; `RestaurantEconomy` recebe apenas as vendas concluídas. O controlador do restaurante conecta esses componentes e atualiza a interface. `RestaurantProgression` controla as compras e `ProgressionHUD` apresenta preços, níveis e disponibilidade. Clientes percorrem trajetos curtos e independentes no lado de atendimento do balcão, em vagas reutilizáveis. O pedido só entra na fila após a chegada; após a venda, o cliente consome, sai e libera a vaga para uma nova visita. O saldo ainda é mantido apenas em memória.
+A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O `TaskManager` recebe pedidos dos espaços de atendimento desbloqueados, reserva as estações e distribui as tarefas aos funcionários disponíveis. O `RestaurantOrder` guarda os dados de cada pedido; `RestaurantEconomy` recebe apenas as vendas concluídas. O controlador do restaurante conecta esses componentes e atualiza a interface. `RestaurantProgression` controla as compras e `ProgressionHUD` apresenta preços, níveis e disponibilidade. Clientes percorrem trajetos curtos e independentes no lado de atendimento do balcão, em vagas reutilizáveis. O pedido só entra na fila após a chegada; após a venda, o cliente consome, sai e libera a vaga para uma nova visita. O estado econômico e a progressão são persistidos localmente pelo `RestaurantSaveStore`.
 
 ### Ciclo autônomo atual
 
@@ -167,6 +170,14 @@ O modo normal começa com 6 moedas, uma estação de limonada no nível 1, um fu
 
 Cada nível aumenta a receita-base por um fator de 1,08; marcos nos níveis 10 e 25 multiplicam o lucro por 2 cada. O custo de subir de nível cresce por um fator de 1,20 (arredondado para cima). Os valores são propostas iniciais, configuráveis em `resources/progression/starter_balance.tres`; ainda não constituem um balanceamento validado em gameplay.
 
+### Salvamento local
+
+O modo normal grava automaticamente após cada venda confirmada e após cada compra completamente aplicada. Na primeira execução cria um checkpoint inicial. Na próxima abertura, os níveis das estações, saldo, total de vendas, gastos, funcionários, vagas de clientes e multiplicador de produção são restaurados antes da distribuição de tarefas.
+
+São utilizados dois arquivos JSON alternados em `user://restaurant_save_0.json` e `user://restaurant_save_1.json`. Cada checkpoint contém uma versão de esquema, uma geração e um timestamp. A leitura escolhe a maior geração válida; uma gravação incompleta não substitui o outro checkpoint. Saves inválidos não são carregados. Caso nenhum seja válido, ou exista um save de versão futura, a gravação fica bloqueada para preservar os arquivos originais.
+
+O sandbox não lê nem grava o progresso normal. Os pedidos em andamento, posições dos personagens e timers são reiniciados após carregar; não são contabilizadas vendas incompletas. O timestamp prepara o suporte a ganhos offline, que ainda não estão implementados. A persistência é local, não sincronizada entre computadores.
+
 ### Estrutura do projeto
 
 ```text
@@ -198,11 +209,13 @@ idle-restaurant/
 │   ├── customer.gd
 │   ├── restaurant_economy.gd
 │   ├── restaurant_progression.gd
-│   └── progression_hud.gd
+│   ├── progression_hud.gd
+│   └── restaurant_save_store.gd
 ├── tests/
 │   ├── smoke_restaurant.gd
 │   ├── smoke_progression.gd
-│   └── smoke_customer.gd
+│   ├── smoke_customer.gd
+│   └── smoke_save.gd
 ├── .gitignore
 ├── project.godot
 └── README.md
@@ -234,12 +247,13 @@ Não há dependências externas de gameplay ou assets adicionais necessários ne
 
 Após importar o projeto e executar com F5:
 
-1. Confirme que há 6 moedas, uma estação ativa, um funcionário e um cliente.
+1. Em uma instalação sem save prévio, confirme que há 6 moedas, uma estação ativa, um funcionário e um cliente.
 2. Aguarde a primeira venda de limonada e compre o nível 2 por 10 moedas. O saldo esperado após a compra é 2 moedas, se não houver outra venda.
 3. Verifique a chegada e saída dos clientes, o percentual de preparo e o item colorido durante o transporte. Na venda, confira o texto flutuante de receita.
 4. Confirme que o contador aumenta uma vez por entrega e que o saldo incorpora o preço ajustado pelo nível.
 5. Compre novas vagas de cliente, funcionários, melhorias de velocidade e desbloqueios; no modo sandbox, confirme o funcionamento com todas as vagas ativas.
-6. Para testar recuperação, mova temporariamente um DeliveryPoint para fora da área navegável e verifique que o funcionário entra em espera e tenta novamente, sem contabilizar uma entrega falsa. Restaure a posição após o teste.
+6. Feche e reabra o jogo após uma compra para conferir se saldo, níveis e capacidades foram restaurados.
+7. Para testar recuperação, mova temporariamente um DeliveryPoint para fora da área navegável e verifique que o funcionário entra em espera e tenta novamente, sem contabilizar uma entrega falsa. Restaure a posição após o teste.
 
 ### Smoke test automatizado
 
@@ -249,9 +263,10 @@ Após importar o projeto no editor, execute com a Godot no PATH:
 godot --headless --path . --script res://tests/smoke_restaurant.gd
 godot --headless --path . --script res://tests/smoke_progression.gd
 godot --headless --path . --script res://tests/smoke_customer.gd
+godot --headless --path . --script res://tests/smoke_save.gd
 ```
 
-O primeiro teste utiliza o modo sandbox e verifica seis vendas distintas em 3.600 ticks físicos, equivalência entre tarefas ativas e reservas, limite de pedidos por clientes e consistência entre vendas e saldo. O segundo verifica a primeira venda real no modo normal, a compra do primeiro nível, requisitos de desbloqueio, limites de capacidade e contabilização de gastos; utiliza crédito sintético somente no próprio teste para validar as compras mais caras. O terceiro verifica isoladamente as transições do cliente, incluindo bloqueio de pedido prematuro, falha de tarefa, consumo, saída única e reutilização da vaga. Os testes retornam 0 em caso de sucesso ou 1 em caso de falha.
+O primeiro teste utiliza o modo sandbox e verifica seis vendas distintas em 3.600 ticks físicos, equivalência entre tarefas ativas e reservas, limite de pedidos por clientes e consistência entre vendas e saldo. O segundo verifica a primeira venda real no modo normal, a compra do primeiro nível, requisitos de desbloqueio, limites de capacidade e contabilização de gastos; utiliza crédito sintético somente no próprio teste para validar as compras mais caras. O terceiro verifica isoladamente as transições do cliente, incluindo bloqueio de pedido prematuro, falha de tarefa, consumo, saída única e reutilização da vaga. O quarto verifica o ciclo de salvamento e restauração, rejeição de dados inválidos, recuperação após corrupção do checkpoint mais recente e proteção de formatos futuros. Os testes não modificam o save normal; o teste de salvamento usa arquivos temporários isolados. Os testes retornam 0 em caso de sucesso ou 1 em caso de falha.
 
 A implementação foi revisada estaticamente; a execução na Godot e o smoke test ainda precisam ser validados.
 
@@ -269,7 +284,7 @@ O desenvolvimento é dividido em módulos práticos, cada um com objetivos incre
 | 06 | Sistemas modulares | 📋 Planejado |
 | 07 | Interface e experiência do jogador | 🚧 Painel inicial de compras |
 | 08 | Progressão e automação | 🚧 Desbloqueios locais iniciais |
-| 09 | Salvamento e ganhos offline | 📋 Planejado |
+| 09 | Salvamento e ganhos offline | 🚧 Salvamento local implementado; testes e ganhos offline pendentes |
 | 10 | Elementos de RPG | 📋 Planejado |
 | 11 | Expansão do império | 📋 Planejado |
 | 12 | Polimento e publicação | 📋 Planejado |
