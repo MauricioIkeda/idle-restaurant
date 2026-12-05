@@ -112,7 +112,7 @@ func _setup_persistence() -> void:
 	elif not _save_store.is_blocked():
 		_save_progress()
 	if _save_store.is_blocked():
-		_save_status.text = "Save de versão mais recente: gravação desativada"
+		_save_status.text = _save_store.get_block_reason() + ": gravação desativada"
 
 
 func _save_progress() -> void:
