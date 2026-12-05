@@ -117,3 +117,15 @@ func _release_assignment(order: RestaurantOrder, brain: WorkerBrain) -> bool:
 
 func _emit_counts() -> void:
 	queue_changed.emit(_pending.size(), _assigned.size())
+
+
+func get_pending_count() -> int:
+	return _pending.size()
+
+
+func get_active_count() -> int:
+	return _assigned.size()
+
+
+func get_reserved_station_count() -> int:
+	return _station_owner.size()
