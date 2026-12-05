@@ -58,7 +58,10 @@ Essas mecânicas ainda estão em desenvolvimento; o projeto atual contém a fund
 - [x] Navegação autônoma por NavMesh, desvio local RVO e rotação suave.
 - [x] Máquina de estados dos funcionários, ações temporizadas e entrega de alimentos (implementação inicial, teste de execução pendente).
 - [x] Feedback visual do estado, alimento transportado e contador de entregas (protótipo).
-- [ ] Pedidos, clientes, reservas de estações, vendas e economia.
+- [x] Clientes de demonstração, fila de pedidos e atribuição dinâmica de tarefas.
+- [x] Reservas exclusivas de estações e reentrada de pedidos após falha.
+- [x] Economia inicial: saldo em moedas e receita por entrega concluída.
+- [ ] Melhorias compráveis, níveis de estação e contratação de funcionários.
 - [ ] Progressão, salvamento e ganhos offline.
 
 ## Tecnologias
@@ -93,29 +96,36 @@ flowchart TD
     BRAIN --> TIMER["ActionTimer"]
     BRAIN --> L
     R --> RC["restaurant.gd"]
-    RC --> BRAIN
+    RC --> TM["TaskManager"]
+    TM --> BRAIN
+    TM --> CUSTOMER["RestaurantCustomer"]
+    TM --> ORDER["RestaurantOrder"]
+    RC --> ECO["RestaurantEconomy"]
 ```
 
 Uma mesma cena de estação pode representar diferentes produtos apenas trocando o Resource de alimento e o material no Inspector. Isso reduz duplicação e facilita a criação de conteúdo.
 
-A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O controlador do restaurante associa temporariamente cada funcionário a uma estação e a um ponto de entrega. Distribuição dinâmica de tarefas, reservas, clientes, economia e persistência serão introduzidas em módulos posteriores.
+A inteligência artificial inicial combina máquinas de estados finitos (FSM), ações temporizadas, Signals e navegação por NavMesh. O `WorkerBrain` controla o comportamento enquanto `Worker` continua responsável pela movimentação. O `TaskManager` recebe pedidos dos três espaços de atendimento, reserva as estações e distribui as tarefas aos funcionários disponíveis. O `RestaurantOrder` guarda os dados de cada pedido; `RestaurantEconomy` recebe apenas as vendas concluídas. O controlador do restaurante conecta esses componentes e atualiza a interface. Clientes são representações estáticas de espaços de atendimento, e o saldo ainda é mantido apenas em memória.
 
 ### Ciclo autônomo atual
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> MovingToStation
+    Idle --> MovingToStation: pedido atribuído
+    Idle --> Parking: sem tarefas
+    Parking --> Idle: chegada ou falha
+    Parking --> MovingToStation: novo pedido
     MovingToStation --> Producing: chegada
     Producing --> MovingToCounter: timer
     MovingToCounter --> Delivering: chegada
-    Delivering --> Idle: timer e entrega
+    Delivering --> Idle: entrega e venda
     MovingToStation --> RetryWait: falha ou timeout
     MovingToCounter --> RetryWait: falha ou timeout
-    RetryWait --> Idle: timer
+    RetryWait --> Idle: timer; pedido volta à fila
 ```
 
-Os tempos de produção são lidos diretamente do Resource FoodData. A entrega incrementa um contador de demonstração, não gera dinheiro nesta etapa.
+Os tempos de produção são lidos diretamente do Resource FoodData. Cada pedido registra o preço-base no momento da criação. O gerenciador mantém uma reserva por estação até a conclusão da entrega ou falha da tarefa; uma entrega válida libera a estação e credita a receita uma única vez. Em caso de falha, o pedido volta à fila com uma pausa antes de nova tentativa. Esta política inicial é conservadora e pode ser otimizada posteriormente.
 
 ### Estrutura do projeto
 
@@ -127,7 +137,8 @@ idle-restaurant/
 │   └── foods/
 ├── scenes/
 │   ├── characters/
-│   │   └── worker.tscn
+│   │   ├── worker.tscn
+│   │   └── customer.tscn
 │   ├── restaurants/
 │   │   └── restaurant.tscn
 │   └── stations/
@@ -138,7 +149,13 @@ idle-restaurant/
 │   ├── station.gd
 │   ├── worker.gd
 │   ├── worker_brain.gd
-│   └── restaurant.gd
+│   ├── restaurant.gd
+│   ├── restaurant_order.gd
+│   ├── task_manager.gd
+│   ├── customer.gd
+│   └── restaurant_economy.gd
+├── tests/
+│   └── smoke_restaurant.gd
 ├── .gitignore
 ├── project.godot
 └── README.md
@@ -170,14 +187,24 @@ Não há dependências externas de gameplay ou assets adicionais necessários ne
 
 Após importar o projeto e executar com F5:
 
-1. Confirme que os três funcionários caminham até as estações correspondentes.
+1. Confirme que os três clientes geram pedidos e os funcionários disponíveis os recebem.
 2. Observe os estados de preparação por 5 s (limonada), 8 s (hambúrguer) e 12 s (pizza).
 3. Verifique que um item colorido aparece durante o transporte até o balcão.
-4. Confirme que o contador de entregas aumenta uma vez por ciclo concluído.
-5. Observe se os funcionários retornam às estações e repetem o ciclo.
+4. Confirme que o contador aumenta uma vez por entrega concluída e que o saldo aumenta pelo preço do alimento: 6, 25 ou 100 moedas.
+5. Observe se os clientes fazem novos pedidos após serem atendidos e se os funcionários passam a trabalhar em estações diferentes, sem compartilhar simultaneamente uma estação reservada.
 6. Para testar recuperação, mova temporariamente um DeliveryPoint para fora da área navegável e verifique que o funcionário entra em espera e tenta novamente, sem contabilizar uma entrega falsa. Restaure a posição após o teste.
 
-A revisão estática dos scripts e das coordenadas foi realizada, mas a execução desta etapa na Godot ainda deve ser validada.
+### Smoke test automatizado
+
+Após importar o projeto no editor, execute com a Godot no PATH:
+
+```bash
+godot --headless --path . --script res://tests/smoke_restaurant.gd
+```
+
+O teste verifica até seis vendas distintas em 3.600 ticks físicos, equivalência entre tarefas ativas e reservas, limite de pedidos por clientes e consistência entre vendas e saldo. Retorna código 0 em caso de sucesso ou 1 se uma invariável falhar ou se o tempo limite for atingido.
+
+A implementação foi revisada estaticamente; a execução na Godot e o smoke test ainda precisam ser validados.
 
 ## Roadmap
 
@@ -188,8 +215,8 @@ O desenvolvimento é dividido em módulos práticos, cada um com objetivos incre
 | 01 | Fundamentos da Godot | ✅ Concluído |
 | 02 | Movimentação e navegação | ✅ Concluído |
 | 03 | Máquinas de estados | 🚧 Implementação inicial, validação pendente |
-| 04 | Pedidos e gerenciamento de tarefas | 📋 Planejado |
-| 05 | Economia incremental | 📋 Planejado |
+| 04 | Pedidos e gerenciamento de tarefas | 🚧 Implementação inicial, validação pendente |
+| 05 | Economia incremental | 🚧 Receita e saldo iniciais; melhorias pendentes |
 | 06 | Sistemas modulares | 📋 Planejado |
 | 07 | Interface e experiência do jogador | 📋 Planejado |
 | 08 | Progressão e automação | 📋 Planejado |
