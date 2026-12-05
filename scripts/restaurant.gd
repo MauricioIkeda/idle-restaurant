@@ -55,6 +55,7 @@ func _ready() -> void:
 
 func _on_sale_completed(order: RestaurantOrder) -> void:
 	_economy.record_sale(order.sale_price)
+	_show_sale_feedback(order)
 
 
 func _on_economy_changed(balance: float, sales: int) -> void:
@@ -65,3 +66,21 @@ func _on_economy_changed(balance: float, sales: int) -> void:
 
 func _on_queue_changed(waiting: int, active: int) -> void:
 	_queue_label.text = "Pedidos: %d na fila | %d em andamento" % [waiting, active]
+
+
+func _show_sale_feedback(order: RestaurantOrder) -> void:
+	if not is_instance_valid(order.delivery_point):
+		return
+	var label := Label3D.new()
+	label.text = "+%.2f" % order.sale_price
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 48
+	label.pixel_size = 0.006
+	label.outline_size = 10
+	label.modulate = Color(1.0, 0.87, 0.25, 1.0)
+	add_child(label)
+	label.global_position = order.delivery_point.global_position + Vector3(0, 1.3, 0)
+	var animation := label.create_tween().set_parallel(true)
+	animation.tween_property(label, "global_position", label.global_position + Vector3(0, 1.2, 0), 0.9)
+	animation.tween_property(label, "modulate:a", 0.0, 0.55).set_delay(0.35)
+	animation.chain().tween_callback(label.queue_free)
