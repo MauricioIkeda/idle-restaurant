@@ -17,6 +17,7 @@ func _run() -> void:
 		_fail("Restaurant scene could not be loaded")
 		return
 	var restaurant: Node = scene.instantiate()
+	restaurant.set("sandbox_mode", true)
 	root.add_child(restaurant)
 	var tasks: TaskManager = restaurant.get_node("TaskManager") as TaskManager
 	var economy: RestaurantEconomy = restaurant.get_node("Economy") as RestaurantEconomy
