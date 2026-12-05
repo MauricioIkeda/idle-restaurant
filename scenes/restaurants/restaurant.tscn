@@ -85,14 +85,22 @@ shape = SubResource("BoxShape3D_yf5fn")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 test_target = NodePath("../TestDestination")
 
-[node name="Worker2" parent="NavigationRegion3D/World" unique_id=1575606368 instance=ExtResource("10_ox2au")]
+[node name="Worker2" parent="NavigationRegion3D/World" unique_id=1575606368 node_paths=PackedStringArray("test_target") instance=ExtResource("10_ox2au")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+test_target = NodePath("../TestDestination2")
 
-[node name="Worker3" parent="NavigationRegion3D/World" unique_id=1948433760 instance=ExtResource("10_ox2au")]
+[node name="Worker3" parent="NavigationRegion3D/World" unique_id=1948433760 node_paths=PackedStringArray("test_target") instance=ExtResource("10_ox2au")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+test_target = NodePath("../TestDestination3")
 
 [node name="TestDestination" type="Marker3D" parent="NavigationRegion3D/World" unique_id=230889621]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.114524)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.9)
+
+[node name="TestDestination2" type="Marker3D" parent="NavigationRegion3D/World" unique_id=1785145385]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+
+[node name="TestDestination3" type="Marker3D" parent="NavigationRegion3D/World" unique_id=1495817039]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=685867913]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 12, 12)

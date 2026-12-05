@@ -28,6 +28,12 @@ shape = SubResource("CapsuleShape3D_w2w7r")
 path_desired_distance = 0.15
 target_desired_distance = 0.15
 path_height_offset = 0.3
+avoidance_enabled = true
+height = 1.2
+radius = 0.35
+neighbor_distance = 3.0
+max_neighbors = 8
+max_speed = 2.5
 
 [node name="HandPoint" type="Marker3D" parent="." unique_id=865147182]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.45)

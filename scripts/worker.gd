@@ -11,62 +11,104 @@ signal destination_unreachable
 
 var _is_moving: bool = false
 var _target_initialized: bool = false
+var _waiting_for_avoidance: bool = false
+
+
+func _ready() -> void:
+	destination_reached.connect(_on_destination_reached)
+	destination_unreachable.connect(_on_destination_unreachable)
+
+	navigation_agent.velocity_computed.connect(
+		_on_velocity_computed
+	)
+
+	navigation_agent.max_speed = move_speed
+
 
 func _physics_process(delta: float) -> void:
+	_waiting_for_avoidance = false
+
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	
+
 	velocity.x = 0.0
 	velocity.z = 0.0
-	
+
 	var map: RID = navigation_agent.get_navigation_map()
-	
+
 	if NavigationServer3D.map_get_iteration_id(map) != 0:
 		if not _target_initialized and test_target != null:
 			move_to(test_target.global_position)
 			_target_initialized = true
-			
-		if _target_initialized:
+
+		if _is_moving:
 			_update_navigation(delta)
-			
+
+		if navigation_agent.avoidance_enabled:
+			_waiting_for_avoidance = _is_moving
+
+			navigation_agent.velocity = Vector3(
+				velocity.x,
+				0.0,
+				velocity.z
+			)
+
+			if _waiting_for_avoidance:
+				return
+
 	move_and_slide()
+
 
 func move_to(destination: Vector3) -> void:
 	navigation_agent.target_position = destination
 	_is_moving = true
-	
+
+
 func _update_navigation(delta: float) -> void:
 	if navigation_agent.is_navigation_finished():
 		_finish_movement()
 		return
-		
-	var next_position: Vector3 = navigation_agent.get_next_path_position()
-	
+
+	var next_position: Vector3 = (
+		navigation_agent.get_next_path_position()
+	)
+
 	var direction: Vector3 = next_position - global_position
 	direction.y = 0.0
-	
+
 	var distance: float = direction.length()
 	var speed: float = minf(move_speed, distance / delta)
-	
+
 	direction = direction.normalized()
-	
+
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
-	
+
+func _on_velocity_computed(safe_velocity: Vector3) -> void:
+	if not _waiting_for_avoidance:
+		return
+
+	_waiting_for_avoidance = false
+
+	if _is_moving:
+		velocity.x = safe_velocity.x
+		velocity.z = safe_velocity.z
+	else:
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+	move_and_slide()
+
 func _finish_movement() -> void:
 	_is_moving = false
-	
+
 	velocity.x = 0.0
 	velocity.z = 0.0
-	
+
 	if navigation_agent.is_target_reached():
 		destination_reached.emit()
 	else:
 		destination_unreachable.emit()
-		
-func _ready() -> void:
-	destination_reached.connect(_on_destination_reached)
-	destination_unreachable.connect(_on_destination_unreachable)
 
 func _on_destination_reached() -> void:
 	print(name, ": Cheguei ao destino!")
