@@ -94,7 +94,7 @@ func _on_destination_reached() -> void:
 	match _state:
 		State.MOVING_TO_STATION:
 			_set_state(State.PRODUCING)
-			_timer.start(maxf(_order.food.production_time, 0.05))
+			_timer.start(_order.station.get_production_time())
 		State.MOVING_TO_COUNTER:
 			_set_state(State.DELIVERING)
 			_timer.start(maxf(delivery_time, 0.05))
