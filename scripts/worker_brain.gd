@@ -24,6 +24,7 @@ enum State {
 @onready var _timer: Timer = $ActionTimer
 @onready var _status: Label3D = $"../StatusLabel"
 @onready var _item: MeshInstance3D = $"../HandPoint/CarriedItem"
+@onready var _progress: Label3D = $"../ProductionProgress"
 
 var _state: State = State.IDLE
 var _order: RestaurantOrder
@@ -40,6 +41,7 @@ func _ready() -> void:
 	_timer.timeout.connect(_on_action_timeout)
 	_item.hide()
 	_status.hide()
+	_progress.hide()
 
 
 func configure(idle_point: Marker3D) -> void:
@@ -68,6 +70,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	match _state:
+		State.PRODUCING:
+			_update_production_progress()
 		State.IDLE:
 			# Move away from the delivery area when no work is available.
 			_idle_elapsed += delta
@@ -95,6 +99,7 @@ func _on_destination_reached() -> void:
 		State.MOVING_TO_STATION:
 			_set_state(State.PRODUCING)
 			_timer.start(_order.station.get_production_time())
+			_update_production_progress()
 		State.MOVING_TO_COUNTER:
 			_set_state(State.DELIVERING)
 			_timer.start(maxf(delivery_time, 0.05))
@@ -145,6 +150,7 @@ func _fail_order() -> void:
 func _set_state(next_state: State) -> void:
 	var previous: State = _state
 	_state = next_state
+	_progress.visible = _state == State.PRODUCING
 
 	var action: String = ""
 	match _state:
@@ -171,3 +177,9 @@ func _set_state(next_state: State) -> void:
 
 	if previous != _state:
 		state_changed.emit(previous, _state)
+
+
+func _update_production_progress() -> void:
+	var fraction: float = clampf(1.0 - _timer.time_left / maxf(_timer.wait_time, 0.05), 0.0, 1.0)
+	var filled: int = clampi(floori(fraction * 10.0), 0, 10)
+	_progress.text = "%s%s %d%%" % ["■".repeat(filled), "□".repeat(10 - filled), floori(fraction * 100.0)]
