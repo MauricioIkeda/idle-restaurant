@@ -9,6 +9,7 @@ var _prefix: String
 var _generation: int = 0
 var _active_slot: int = -1
 var _blocked: bool = false
+var _block_reason: String = ""
 
 
 func _init(prefix: String = "user://restaurant_save") -> void:
@@ -19,14 +20,19 @@ func load_latest(validator: Callable) -> Dictionary:
 	_generation = 0
 	_active_slot = -1
 	_blocked = false
+	_block_reason = ""
+	var found_file: bool = false
 	var best: Dictionary = {}
 	for slot: int in range(2):
+		if FileAccess.file_exists(_slot_path(slot)):
+			found_file = true
 		var candidate: Dictionary = _read_slot(slot)
 		if candidate.is_empty():
 			continue
 		# Never overwrite a save produced by a newer version of the game.
 		if _whole_number(candidate.get("version"), 0, 2147483647) and int(candidate["version"]) > VERSION:
 			_blocked = true
+			_block_reason = "Save de versão mais recente"
 			continue
 		if not _whole_number(candidate.get("version"), VERSION, VERSION):
 			continue
@@ -40,6 +46,9 @@ func load_latest(validator: Callable) -> Dictionary:
 			_generation = generation
 			_active_slot = slot
 			best = payload
+	if found_file and best.is_empty() and not _blocked:
+		_blocked = true
+		_block_reason = "Nenhum save válido; arquivos preservados"
 	return best
 
 
@@ -65,7 +74,7 @@ func write_state(state: Dictionary, validator: Callable) -> bool:
 
 	# Verify the new slot before making it the active checkpoint.
 	var verified: Dictionary = _read_slot(next_slot)
-	if not _whole_number(verified.get("generation"), next_generation, next_generation):
+	if not _whole_number(verified.get("version"), VERSION, VERSION) or not _whole_number(verified.get("generation"), next_generation, next_generation):
 		return false
 	var payload: Variant = verified.get("state")
 	if not payload is Dictionary or not validator.call(payload):
@@ -77,6 +86,10 @@ func write_state(state: Dictionary, validator: Callable) -> bool:
 
 func is_blocked() -> bool:
 	return _blocked
+
+
+func get_block_reason() -> String:
+	return _block_reason
 
 
 func _slot_path(slot: int) -> String:
