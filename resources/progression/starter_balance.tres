@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RestaurantBalance" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/restaurant_balance.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+starting_coins = 6.0
+station_unlock_costs = Array[float]([0.0, 100.0, 550.0])
+station_level_costs = Array[float]([10.0, 35.0, 120.0])
+station_required_levels = Array[int]([0, 5, 5])
+station_max_levels = Array[int]([25, 25, 25])
+worker_costs = Array[float]([0.0, 30.0, 180.0])
+customer_costs = Array[float]([0.0, 13.0, 175.0])
+production_upgrade_costs = Array[float]([75.0, 350.0])
+level_price_growth = 1.2
+level_profit_growth = 1.08
+production_upgrade_multiplier = 2.0
