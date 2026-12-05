@@ -5,6 +5,7 @@ signal destination_reached
 signal destination_unreachable
 
 @export var move_speed: float = 2.5
+@export var rotation_speed: float = 10.0
 @export var test_target: Marker3D
 
 @onready var navigation_agent: NavigationAgent3D = $NavigationAgent3D
@@ -56,13 +57,30 @@ func _physics_process(delta: float) -> void:
 			if _waiting_for_avoidance:
 				return
 
-	move_and_slide()
+	_apply_movement()
 
+
+# Public movement interface
 
 func move_to(destination: Vector3) -> void:
 	navigation_agent.target_position = destination
 	_is_moving = true
 
+
+func stop_moving() -> void:
+	_is_moving = false
+
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+	navigation_agent.velocity = Vector3.ZERO
+
+
+func is_moving() -> bool:
+	return _is_moving
+
+
+# Navigation
 
 func _update_navigation(delta: float) -> void:
 	if navigation_agent.is_navigation_finished():
@@ -84,6 +102,7 @@ func _update_navigation(delta: float) -> void:
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 
+
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	if not _waiting_for_avoidance:
 		return
@@ -97,21 +116,57 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 
+	_apply_movement()
+
+
+# Physical movement
+
+func _apply_movement() -> void:
 	move_and_slide()
 
-func _finish_movement() -> void:
-	_is_moving = false
+	if _is_moving:
+		_update_rotation(
+			get_physics_process_delta_time()
+		)
 
-	velocity.x = 0.0
-	velocity.z = 0.0
+
+func _update_rotation(delta: float) -> void:
+	var direction: Vector3 = get_real_velocity()
+	direction.y = 0.0
+
+	if direction.length_squared() < 0.01:
+		return
+
+	var target_angle: float = atan2(
+		-direction.x,
+		-direction.z
+	)
+
+	var weight: float = 1.0 - exp(
+		-rotation_speed * delta
+	)
+
+	rotation.y = lerp_angle(
+		rotation.y,
+		target_angle,
+		weight
+	)
+
+
+# Movement events
+
+func _finish_movement() -> void:
+	stop_moving()
 
 	if navigation_agent.is_target_reached():
 		destination_reached.emit()
 	else:
 		destination_unreachable.emit()
 
+
 func _on_destination_reached() -> void:
 	print(name, ": Cheguei ao destino!")
+
 
 func _on_destination_unreachable() -> void:
 	print(name, ": Nao consegui chegar ao destino!")

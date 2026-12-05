@@ -97,10 +97,10 @@ test_target = NodePath("../TestDestination3")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.9)
 
 [node name="TestDestination2" type="Marker3D" parent="NavigationRegion3D/World" unique_id=1785145385]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0.45)
 
 [node name="TestDestination3" type="Marker3D" parent="NavigationRegion3D/World" unique_id=1495817039]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -0.2)
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=685867913]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 12, 12)
